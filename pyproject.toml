@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "promptparcel"
+version = "0.2.0"
+description = "Pack source files or numbered excerpts into byte-limited Markdown for AI review"
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+promptparcel = "promptparcel:main"
+
+[project.urls]
+Repository = "https://github.com/aashmitmishra6-stack/promptparcel"
+Issues = "https://github.com/aashmitmishra6-stack/promptparcel/issues"
+
+[tool.setuptools]
+py-modules = ["promptparcel"]

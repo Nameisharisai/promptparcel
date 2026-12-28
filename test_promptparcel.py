@@ -1,3 +1,4 @@
+import json
 import subprocess
 import sys
 import tempfile
@@ -51,6 +52,31 @@ class ParcelTests(unittest.TestCase):
         self.cli("a.py", "-o", "out.md")
         self.cli("a.py", "-o", "out.md", status=2)
         self.assertEqual(dest.read_bytes(), self.cli("a.py"))
+
+    def test_excerpt_preserves_positions(self):
+        (self.root / "large").write_bytes(b"x" * 4096 + b"\r\none\r\n\r\nthree")
+        data = self.cli("--budget", "120", "--lines", "2:4", "--number", "large")
+        self.assertIn(b"2 | one\n3 | \n4 | three\n", data)
+        self.assertNotIn(b"xxxx", data)
+
+    def test_invalid_ranges(self):
+        for span in ["0:1", "1:", "3:2", "1:2", "1:1:1"]:
+            with self.subTest(span=span):
+                self.assertFalse(self.cli("--lines", span, "a.py", status=2))
+        self.cli("--lines", "1:1", "a.py", "a.py", status=2)
+
+    def test_scan_entire_excerpt_source(self):
+        (self.root / "cfg").write_bytes(b"ok\npassword=example\n")
+        self.assertFalse(self.cli("--lines", "1:1", "cfg", status=2))
+
+    def test_json_preview(self):
+        data = self.cli("--json", "--number", "a.py", "-o", "new.md")
+        report = json.loads(data)
+        size = len(self.cli("--number", "a.py"))
+        self.assertEqual(report["files"], [{"path": "a.py", "bytes": size}])
+        self.assertEqual(report["bytes"], size)
+        self.assertFalse((self.root / "new.md").exists())
+        self.assertNotIn(b"print", data)
 
     def test_nested_markdown(self):
         tick = chr(96)
